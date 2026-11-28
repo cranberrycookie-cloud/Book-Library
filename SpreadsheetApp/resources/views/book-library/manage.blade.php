@@ -156,6 +156,7 @@
             --bs-table-hover-color: #ffffff;
             --bs-table-border-color: rgba(147, 197, 253, 0.16);
         }
+
         /* Paksa teks info paginasi menjadi putih bersih */
         #database-peminjaman-panel nav,
         #database-peminjaman-panel nav p,
@@ -207,7 +208,7 @@
             filter: invert(1) grayscale(100%) brightness(200%);
         }
 
-        /*Tambahin Icon Show Password */
+        /* Tambahin Icon Show Password */
         .password-input-wrapper {
             position: relative;
         }
@@ -321,12 +322,13 @@
                                 </svg>
                             </button>
                         </div>
+                    </div>
 
-                        <div class="col-12 mt-4">
-                            <button type="submit" class="btn btn-primary w-100 fw-bold py-2">
-                                Masuk ke Dashboard Management
-                            </button>
-                        </div>
+                    <div class="col-12 mt-4">
+                        <button type="submit" class="btn btn-primary w-100 fw-bold py-2">
+                            Masuk ke Dashboard Management
+                        </button>
+                    </div>
                 </form>
             </div>
         @else
@@ -355,35 +357,16 @@
                     <div class="panel h-100">
                         <h5 class="fw-bold text-white">Import Data Peminjaman</h5>
                         <p class="text-secondary small">Kolom: Gmail | Nama | Judul Buku | Qty | Tgl Pinjam | Durasi | Status</p>
-                        <form action="{{ route('booklibrary.manage.login') }}" method="POST" class="row g-3">
+                        <form action="{{ route('booklibrary.import') }}" method="POST" enctype="multipart/form-data">
                             @csrf
-                            <div class="col-12">
-                                <label class="form-label small fw-bold text-secondary">Email Pengelola</label>
-                                <input type="email" name="email" id="adminEmailField" class="form-control" placeholder="admin.perpus@gmail.com" required>
-                            </div>
-
-                            <div class="col-12">
-                                <label class="form-label small fw-bold text-secondary">Kata Sandi</label>
-                                <div class="password-input-wrapper">
-                                    <input type="password" name="password" id="adminPassField" class="form-control" placeholder="Masukkan kata sandi" required>
-                                    <button type="button" class="toggle-password-btn" id="toggleAdminPassBtn" aria-label="Lihat atau sembunyikan kata sandi" title="Tampilkan kata sandi">
-                                        <svg id="eyeOpenIcon" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                            <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path>
-                                            <circle cx="12" cy="12" r="3"></circle>
-                                        </svg>
-                                        <svg id="eyeClosedIcon" class="d-none" xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                                            <path d="M17.94 17.94A10.07 10.07 0 0 1 12 20c-7 0-11-8-11-8a18.45 18.45 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24"></path>
-                                            <line x1="1" y1="1" x2="23" y2="23"></line>
-                                        </svg>
-                                    </button>
-                                </div>
-                            </div>
-
-                            <div class="col-12 mt-4">
-                                <button type="submit" class="btn btn-primary w-100 fw-bold py-2">
-                                    Masuk ke Dashboard Management
-                                </button>
-                            </div>
+                            <input type="file" id="importFileInput" name="file_excel" class="d-none" accept=".xlsx,.xls,.csv" required>
+                            <label for="importFileInput" class="custom-file-picker-btn mb-2" id="importFileLabel">
+                                <span class="file-spark">✦</span>
+                                <span id="importFileNameText">Pilih File Excel / CSV...</span>
+                            </label>
+                            <button type="submit" class="btn btn-success w-100 fw-semibold">
+                                Import Excel / CSV
+                            </button>
                         </form>
                     </div>
                 </div>
@@ -655,31 +638,27 @@
             });
         })();
 
-        document.getElementById('fillDummyAdminBtn')?.addEventListener('click', function () {
-            document.getElementById('adminEmailField').value = 'admin.perpus@gmail.com';
-            document.getElementById('adminPassField').value = 'AdminLib#2026';
-        });
-
         const importFileInput = document.getElementById('importFileInput');
         const importFileNameText = document.getElementById('importFileNameText');
         importFileInput?.addEventListener('change', function () {
-            const toggleAdminPassBtn = document.getElementById('toggleAdminPassBtn');
-            const adminPassField = document.getElementById('adminPassField');
-            const eyeOpenIcon = document.getElementById('eyeOpenIcon');
-            const eyeClosedIcon = document.getElementById('eyeClosedIcon');
-
-            toggleAdminPassBtn?.addEventListener('click', function () {
-                if (!adminPassField) return;
-                const isHidden = adminPassField.type === 'password';
-                adminPassField.type = isHidden ? 'text' : 'password';
-                eyeOpenIcon?.classList.toggle('d-none', isHidden);
-                eyeClosedIcon?.classList.toggle('d-none', !isHidden);
-                this.setAttribute('title', isHidden ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
-            });
             const file = this.files?.[0];
             if (importFileNameText) {
                 importFileNameText.textContent = file ? file.name : 'Pilih File Excel / CSV...';
             }
+        });
+
+        const toggleAdminPassBtn = document.getElementById('toggleAdminPassBtn');
+        const adminPassField = document.getElementById('adminPassField');
+        const eyeOpenIcon = document.getElementById('eyeOpenIcon');
+        const eyeClosedIcon = document.getElementById('eyeClosedIcon');
+
+        toggleAdminPassBtn?.addEventListener('click', function () {
+            if (!adminPassField) return;
+            const isHidden = adminPassField.type === 'password';
+            adminPassField.type = isHidden ? 'text' : 'password';
+            eyeOpenIcon?.classList.toggle('d-none', isHidden);
+            eyeClosedIcon?.classList.toggle('d-none', !isHidden);
+            this.setAttribute('title', isHidden ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi');
         });
 
         @if($isAdmin)
@@ -756,4 +735,5 @@
         @endif
     </script>
 </body>
+
 </html>
