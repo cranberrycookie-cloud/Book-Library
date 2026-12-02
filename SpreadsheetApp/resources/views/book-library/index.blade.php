@@ -1039,6 +1039,7 @@
     clear: both;
 }
     </style>
+    @include('book-library.partials.quill-styles')
 </head>
 
 <body>
@@ -1308,12 +1309,23 @@
 
                             <div class="col-12">
                                 <label for="borrowNoteInput" class="form-label elegant-label">Keperluan / Catatan :</label>
-                                <input
-                                    type="text"
-                                    id="borrowNoteInput"
-                                    name="catatan"
-                                    class="form-control elegant-input"
-                                    placeholder="Opsional (misal: Referensi tugas / bacaan)">
+                                @if(config('wysiwyg.enabled', true) && config('wysiwyg.driver', 'quill') === 'quill')
+                                    <div class="glaciary-quill-wrapper">
+                                        <div id="borrowNoteEditor"></div>
+                                    </div>
+                                    <input
+                                        type="hidden"
+                                        id="borrowNoteInput"
+                                        name="catatan"
+                                        value="{{ old('catatan') }}">
+                                @else
+                                    <textarea
+                                        id="borrowNoteInput"
+                                        name="catatan"
+                                        rows="3"
+                                        class="form-control elegant-input"
+                                        placeholder="Opsional (misal: Referensi tugas / bacaan)">{{ old('catatan') }}</textarea>
+                                @endif
                             </div>
 
                             <div class="col-12 pt-2">
@@ -1361,7 +1373,7 @@
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        @forelse($loansList as $idx => $loan)
+                                        @foreach($loansList as $idx => $loan)
                                             <tr>
                                                 <td>{{ $idx + 1 }}</td>
                                                 <td class="fw-semibold text-white">
@@ -1372,13 +1384,7 @@
                                                     <span class="text-secondary fw-normal">({{ $loan->durasi_hari ?? 7 }} hari)</span>
                                                 </td>
                                             </tr>
-                                        @empty
-                                            <tr>
-                                                <td colspan="3" class="text-center text-secondary py-4">
-                                                    Akun <strong>{{ $currentGmail }}</strong> belum memiliki riwayat peminjaman buku.
-                                                </td>
-                                            </tr>
-                                        @endforelse
+                                        @endforeach
                                     </tbody>
                                 </table>
                             </div>
@@ -1469,6 +1475,23 @@
 
     <script src="https://cdn.datatables.net/1.13.11/js/jquery.dataTables.min.js"></script>
 
+    @include('book-library.partials.quill-scripts')
+
+    <script>
+        (function () {
+            const borrowNoteQuill = window.initGlaciaryQuill?.(
+                '#borrowNoteEditor',
+                '#borrowNoteInput',
+                'Opsional (misal: Referensi tugas / bacaan)',
+                @json(old('catatan', ''))
+            );
+
+            document.getElementById('borrowDbForm')?.addEventListener('submit', function () {
+                borrowNoteQuill?.syncToInput();
+            });
+        })();
+    </script>
+
     <script>
         $(document).ready(function () {
             if ($('#bukuSayaTable').length) {
@@ -1484,6 +1507,8 @@
                         search: "Cari:",
                         lengthMenu: "Show _MENU_ entries",
                         info: "Showing _START_ to _END_ of _TOTAL_ entries",
+                        emptyTable: @json('Akun <strong>' . e($currentGmail ?? '') . '</strong> belum memiliki riwayat peminjaman buku.'),
+                        zeroRecords: "Tidak ada data peminjaman yang cocok.",
                         paginate: {
                             previous: "Previous",
                             next: "Next"

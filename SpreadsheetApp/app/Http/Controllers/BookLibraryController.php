@@ -95,7 +95,7 @@ class BookLibraryController extends Controller
             'jumlah_buku' => ['required', 'integer', 'min:1', 'max:10'],
             'tanggal_pinjam' => ['required', 'date'],
             'durasi_hari' => ['required', 'integer', 'min:1', 'max:60'],
-            'catatan' => ['nullable', 'string', 'max:255'],
+            'catatan' => ['nullable', 'string', 'max:' . max(255, (int) config('wysiwyg.max_length', 5000))],
         ]);
 
         $tglPinjam = Carbon::parse($validated['tanggal_pinjam']);
@@ -114,7 +114,7 @@ class BookLibraryController extends Controller
             'tanggal_pinjam' => $tglPinjam->toDateString(),
             'durasi_hari' => (int) $validated['durasi_hari'],
             'tanggal_kembali' => $tglKembali->toDateString(),
-            'catatan' => $validated['catatan'] ?? null,
+            'catatan' => PeminjamanBuku::sanitizeCatatan($validated['catatan'] ?? null),
             'status' => 'Dipinjam',
         ]);
 
@@ -237,7 +237,7 @@ class BookLibraryController extends Controller
             'tanggal_pinjam' => ['required', 'date'],
             'durasi_hari' => ['required', 'integer', 'min:1', 'max:365'],
             'status' => ['required', 'in:Dipinjam,Dikembalikan'],
-            'catatan' => ['nullable', 'string', 'max:255'],
+            'catatan' => ['nullable', 'string', 'max:' . max(255, (int) config('wysiwyg.max_length', 5000))],
         ]);
 
         $loan = PeminjamanBuku::findOrFail($id);
@@ -255,7 +255,7 @@ class BookLibraryController extends Controller
             'durasi_hari' => $durasi,
             'tanggal_kembali' => $tglKembali->toDateString(),
             'status' => $validated['status'],
-            'catatan' => $validated['catatan'] ?? null,
+            'catatan' => PeminjamanBuku::sanitizeCatatan($validated['catatan'] ?? null),
         ]);
 
         return redirect()->route('booklibrary.manage')
@@ -302,7 +302,7 @@ class BookLibraryController extends Controller
                 $loan->tanggal_kembali->format('Y-m-d'),
                 $loan->durasi_hari,
                 $loan->status,
-                $loan->catatan ?: '-',
+                $loan->plainCatatan() ?: '-',
             ], null, 'A' . $row++);
         }
 

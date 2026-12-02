@@ -237,6 +237,9 @@
             color: #ffffff;
         }
     </style>
+    @if($isAdmin)
+        @include('book-library.partials.quill-styles')
+    @endif
 </head>
 
 <body>
@@ -460,8 +463,9 @@
                                     <td>{{ $loan->nama_peminjam }}</td>
                                     <td class="fw-semibold text-white">
                                         {{ $loan->judul_buku }}
-                                        @if($loan->catatan)
-                                            <div class="small text-secondary fw-normal">{{ $loan->catatan }}</div>
+                                        @php $safeCatatan = $loan->safeCatatanHtml(); @endphp
+                                        @if($safeCatatan !== '')
+                                            <div class="small text-secondary fw-normal loan-catatan-html mt-1">{!! $safeCatatan !!}</div>
                                         @endif
                                     </td>
                                     <td class="text-center fw-bold">{{ $loan->jumlah_buku }}</td>
@@ -492,7 +496,7 @@
                                             data-tgl-pinjam="{{ optional($loan->tanggal_pinjam)->format('Y-m-d') }}"
                                             data-durasi="{{ $loan->durasi_hari ?? 7 }}"
                                             data-status="{{ $loan->status }}"
-                                            data-catatan="{{ $loan->catatan ?? '' }}">
+                                            data-catatan="{{ $loan->safeCatatanHtml() }}">
                                             <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                                                 <path d="M12 20h9"></path>
                                                 <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"></path>
@@ -586,7 +590,14 @@
                             </div>
                             <div class="col-12">
                                 <label class="form-label small fw-bold text-secondary">Catatan</label>
-                                <input type="text" name="catatan" id="editCatatanInput" class="form-control">
+                                @if(config('wysiwyg.enabled', true) && config('wysiwyg.driver', 'quill') === 'quill')
+                                    <div class="glaciary-quill-wrapper">
+                                        <div id="editCatatanEditor"></div>
+                                    </div>
+                                    <input type="hidden" name="catatan" id="editCatatanInput">
+                                @else
+                                    <textarea name="catatan" id="editCatatanInput" rows="3" class="form-control"></textarea>
+                                @endif
                             </div>
                         </div>
                         <div class="modal-footer border-secondary border-opacity-25">
@@ -601,6 +612,9 @@
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+    @if($isAdmin)
+        @include('book-library.partials.quill-scripts')
+    @endif
     <script>
         (function () {
             const SCROLL_KEY = 'booklibrary_manage_scroll_y';
@@ -662,6 +676,17 @@
         });
 
         @if($isAdmin)
+            const editCatatanQuill = window.initGlaciaryQuill?.(
+                '#editCatatanEditor',
+                '#editCatatanInput',
+                'Tulis catatan peminjaman...',
+                ''
+            );
+
+            document.getElementById('editLoanForm')?.addEventListener('submit', function () {
+                editCatatanQuill?.syncToInput();
+            });
+
             const updateUrlTemplate = @json(route('booklibrary.manage.update', ['id' => '__ID__']));
             document.querySelectorAll('.edit-loan-btn').forEach((btn) => {
                 btn.addEventListener('click', function () {
@@ -677,7 +702,16 @@
                     document.getElementById('editTglPinjamInput').value = this.getAttribute('data-tgl-pinjam') || '';
                     document.getElementById('editDurasiInput').value = this.getAttribute('data-durasi') || 7;
                     document.getElementById('editStatusInput').value = this.getAttribute('data-status') || 'Dipinjam';
-                    document.getElementById('editCatatanInput').value = this.getAttribute('data-catatan') || '';
+
+                    const rawCatatan = this.getAttribute('data-catatan') || '';
+                    if (editCatatanQuill) {
+                        editCatatanQuill.setHtml(rawCatatan);
+                    } else {
+                        const fallbackCatatan = document.getElementById('editCatatanInput');
+                        if (fallbackCatatan) {
+                            fallbackCatatan.value = rawCatatan;
+                        }
+                    }
                 });
             });
 
