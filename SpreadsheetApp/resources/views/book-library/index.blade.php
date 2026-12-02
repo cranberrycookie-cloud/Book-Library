@@ -1403,73 +1403,243 @@
     <!-- =====================================================
          MODAL LOGIN GMAIL PENGUNJUNG
     ====================================================== -->
-    <div class="modal fade" id="gmailLoginModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content dark-glass-modal rounded-4">
-                <div class="modal-header border-secondary border-opacity-25">
-                    <h5 class="modal-title fw-bold">Masuk dengan Akun Gmail</h5>
-                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Tutup"></button>
-                </div>
-                <div class="modal-body">
-                    <p class="small text-secondary mb-3">
-                        Data peminjaman akan tersimpan ke database dan ditampilkan khusus sesuai akun Gmail yang Anda gunakan.
-                    </p>
+   
+<!-- MODAL LOGIN DAN REGISTRASI -->
+<div class="modal fade" id="gmailLoginModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content dark-glass-modal rounded-4">
 
-                    <div class="d-flex flex-wrap gap-2 mb-3">
-                        <button type="button" class="btn btn-sm btn-outline-info rounded-pill quick-gmail-fill" data-gmail="pembaca.satu@gmail.com" data-nama="Pembaca Satu">
-                            Contoh Gmail A
-                        </button>
-                        <button type="button" class="btn btn-sm btn-outline-warning rounded-pill quick-gmail-fill" data-gmail="pembaca.dua@gmail.com" data-nama="Pembaca Dua">
-                            Contoh Gmail B
-                        </button>
+            <!-- HEADER -->
+            <div class="modal-header border-secondary border-opacity-25">
+                <h5 class="modal-title fw-bold">
+                    Akun Book-Library
+                </h5>
+                <button type="button" class="btn-close"
+                    data-bs-dismiss="modal" aria-label="Tutup"></button>
+            </div>
+
+            <!-- BODY -->
+            <div class="modal-body p-4">
+
+                <p class="small text-secondary mb-4">
+                    Masuk atau daftar menggunakan akun Gmail untuk
+                    menyimpan dan melihat riwayat peminjaman buku.
+                </p>
+
+                @if(!$currentGmail)
+
+                    <!-- TAB LOGIN DAN REGISTRASI -->
+                    <ul class="nav nav-pills nav-fill gap-2 mb-4"
+                        id="authTabs" role="tablist">
+
+                        <li class="nav-item" role="presentation">
+                            <button
+                                class="nav-link {{ old('auth_form', 'login') === 'login' ? 'active' : '' }}"
+                                data-bs-toggle="pill"
+                                data-bs-target="#login-pane"
+                                type="button">
+                                Login
+                            </button>
+                        </li>
+
+                        <li class="nav-item" role="presentation">
+                            <button
+                                class="nav-link {{ old('auth_form') === 'register' ? 'active' : '' }}"
+                                data-bs-toggle="pill"
+                                data-bs-target="#register-pane"
+                                type="button">
+                                Daftar Akun
+                            </button>
+                        </li>
+
+                    </ul>
+
+                    <div class="tab-content">
+
+                        <!-- FORM LOGIN -->
+                        <div
+                            class="tab-pane fade {{ old('auth_form', 'login') === 'login' ? 'show active' : '' }}"
+                            id="login-pane">
+
+                            <form
+                                action="{{ route('booklibrary.user.login') }}"
+                                method="POST"
+                                class="row g-3">
+
+                                @csrf
+                                <input type="hidden" name="auth_form" value="login">
+
+                                <div class="col-12">
+                                    <label class="form-label elegant-label">
+                                        Email Gmail
+                                    </label>
+
+                                    <input
+                                        type="email"
+                                        name="gmail"
+                                        class="form-control elegant-input"
+                                        placeholder="nama@gmail.com"
+                                        value="{{ old('gmail') }}"
+                                        required>
+                                </div>
+
+                                <div class="col-12">
+                                    <label class="form-label elegant-label">
+                                        Password
+                                    </label>
+
+                                    <input
+                                        type="password"
+                                        name="password"
+                                        class="form-control elegant-input"
+                                        placeholder="Masukkan password"
+                                        required>
+                                </div>
+
+                                <div class="col-12 mt-4">
+                                    <button type="submit"
+                                        class="btn btn-purple-submit w-100">
+                                        Masuk
+                                    </button>
+                                </div>
+
+                            </form>
+                        </div>
+
+                        <!-- FORM REGISTRASI -->
+                        <div
+                            class="tab-pane fade {{ old('auth_form') === 'register' ? 'show active' : '' }}"
+                            id="register-pane">
+
+                            <form
+                                action="{{ route('booklibrary.user.register') }}"
+                                method="POST"
+                                class="row g-3">
+
+                                @csrf
+                                <input type="hidden" name="auth_form" value="register">
+
+                                <div class="col-12">
+                                    <label class="form-label elegant-label">
+                                        Nama Lengkap
+                                    </label>
+
+                                    <input
+                                        type="text"
+                                        name="nama"
+                                        class="form-control elegant-input"
+                                        placeholder="Masukkan nama lengkap"
+                                        value="{{ old('nama') }}"
+                                        required>
+                                </div>
+
+                                <div class="col-12">
+                                    <label class="form-label elegant-label">
+                                        Email Gmail
+                                    </label>
+
+                                    <input
+                                        type="email"
+                                        name="gmail"
+                                        class="form-control elegant-input"
+                                        placeholder="nama@gmail.com"
+                                        value="{{ old('gmail') }}"
+                                        required>
+                                </div>
+
+                                <div class="col-12">
+                                    <label class="form-label elegant-label">
+                                        Password
+                                    </label>
+
+                                    <input
+                                        type="password"
+                                        name="password"
+                                        class="form-control elegant-input"
+                                        placeholder="Minimal 8 karakter"
+                                        minlength="8"
+                                        required>
+                                </div>
+
+                                <div class="col-12">
+                                    <label class="form-label elegant-label">
+                                        Konfirmasi Password
+                                    </label>
+
+                                    <input
+                                        type="password"
+                                        name="password_confirmation"
+                                        class="form-control elegant-input"
+                                        placeholder="Ulangi password"
+                                        minlength="8"
+                                        required>
+                                </div>
+
+                                <div class="col-12 mt-4">
+                                    <button type="submit"
+                                        class="btn btn-purple-submit w-100">
+                                        Buat Akun
+                                    </button>
+                                </div>
+
+                            </form>
+                        </div>
+
                     </div>
 
-                    <form action="{{ route('booklibrary.user.login') }}" method="POST" class="row g-3 keep-scroll-form">
-                        @csrf
-                        <div class="col-12">
-                            <label for="modalGmailInput" class="form-label elegant-label">Alamat Gmail *</label>
-                            <input
-                                type="email"
-                                id="modalGmailInput"
-                                name="gmail"
-                                class="form-control elegant-input"
-                                value="{{ old('gmail', $currentGmail) }}"
-                                placeholder="namaanda@gmail.com"
-                                required>
-                        </div>
-                        <div class="col-12">
-                            <label for="modalNamaInput" class="form-label elegant-label">Nama Lengkap *</label>
-                            <input
-                                type="text"
-                                id="modalNamaInput"
-                                name="nama"
-                                class="form-control elegant-input"
-                                value="{{ old('nama', $currentName) }}"
-                                placeholder="Masukkan nama lengkap Anda"
-                                required>
-                        </div>
-                        <div class="col-12">
-                            <button type="submit" class="btn btn-purple-submit w-100">
-                                Lanjutkan dengan Gmail
-                            </button>
-                        </div>
-                    </form>
+                @else
 
-                    @if($currentGmail)
-                        <form action="{{ route('booklibrary.user.logout') }}" method="POST" class="mt-2 keep-scroll-form">
+                    <!-- KONDISI SUDAH LOGIN -->
+                    <div class="text-center py-3">
+
+                        <div class="mb-3">
+                            <h5 class="fw-bold text-white">
+                                Anda sudah login
+                            </h5>
+
+                            <p class="text-info mb-0">
+                                {{ $currentGmail }}
+                            </p>
+                        </div>
+
+                        <form
+                            action="{{ route('booklibrary.user.logout') }}"
+                            method="POST">
+
                             @csrf
-                            <button type="submit" class="btn btn-outline-danger w-100 rounded-3 fw-bold">
-                                Keluar
+
+                            <button type="submit"
+                                class="btn btn-outline-danger w-100">
+                                Logout
                             </button>
+
                         </form>
-                    @endif
-                </div>
+
+                    </div>
+
+                @endif
+
             </div>
         </div>
     </div>
+</div>
+<!-- AKHIR MODAL -->
+
 
 
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    @if($errors->any() || session('error'))
+   <script>
+   document.addEventListener('DOMContentLoaded', function () {
+       const modalElement = document.getElementById('gmailLoginModal');
+
+       if (modalElement) {
+           const modal = new bootstrap.Modal(modalElement);
+           modal.show();
+       }
+    });
+    </script>
+    @endif
 
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 

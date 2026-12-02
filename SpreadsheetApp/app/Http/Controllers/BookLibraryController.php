@@ -10,6 +10,8 @@ use Illuminate\Support\Facades\Hash;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
 use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use App\Models\User;
+use Illuminate\Support\Facades\Auth;
 
 class BookLibraryController extends Controller
 {
@@ -53,27 +55,69 @@ class BookLibraryController extends Controller
 
     public function userLogin(Request $request)
     {
-        $validated = $request->validate([
-            'gmail' => ['required', 'email', 'regex:/@gmail\.com$/i'],
-            'nama' => ['required', 'string', 'max:120'],
-        ], [
-            'gmail.regex' => 'Gunakan alamat email berakhiran @gmail.com.',
+        $credentials = $request->validate([
+            'gmail' => ['required', 'email', 'ends_with:@gmail.com'],
+            'password' => ['required', 'string'],
         ]);
+            
+        $email = strtolower(trim($credentials['gmail']));
+
+        if (!Auth::attempt([
+            'email' => $email,
+            'password' => $credentials['password'],
+        ])) {
+            return back()
+                ->withInput($request->only('gmail', 'auth_form'))
+                ->with('error', 'Email atau password tidak sesuai.');
+        }
+
+        $request->session()->regenerate();
 
         session([
-            'user_gmail' => strtolower(trim($validated['gmail'])),
-            'user_name' => trim($validated['nama']),
+            'user_gmail' => Auth::user()->email,
+            'user_name' => Auth::user()->name,
         ]);
 
         return redirect()->route('booklibrary.index')
-            ->with('success', 'Berhasil masuk sebagai ' . session('user_gmail'));
+            ->with('success', 'Berhasil login!');
+
+    }
+    
+    public function userRegister(Request $request)
+    {
+        $validated = $request->validate([
+            'nama' => ['required', 'string', 'max:120'],
+            'gmail' => ['required', 'email', 'ends_with:@gmail.com', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:8', 'confirmed'],
+        ]);
+
+        $user = User::create([
+            'name' => trim($validated['nama']),
+            'email' => strtolower(trim($validated['gmail'])),
+            'password' => Hash::make($validated['password']),
+        ]);
+
+        Auth::login($user);
+        $request->session()->regenerate();
+
+        session([
+            'user_gmail' => $user->email,
+            'user_name' => $user->name,
+        ]);
+
+        return redirect()->route('booklibrary.index')
+            ->with('success', 'Registrasi berhasil! Selamat datang.');
     }
 
-    public function userLogout()
+    public function userLogout(Request $request)
     {
-        session()->forget(['user_gmail', 'user_name']);
+        Auth::logout();
+
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
         return redirect()->route('booklibrary.index')
-            ->with('success', 'Anda telah keluar dari akun Gmail.');
+            ->with('success', 'Berhasil logout.');
     }
 
     public function storeBorrow(Request $request)

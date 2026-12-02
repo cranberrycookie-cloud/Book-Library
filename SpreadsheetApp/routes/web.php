@@ -33,4 +33,8 @@ Route::prefix('booklibrary')->name('booklibrary.')->group(function () {
     Route::get('/export', [BookLibraryController::class, 'exportExcel'])->name('export');
     Route::get('/export-pdf', [BookLibraryController::class, 'exportPdf'])->name('exportPdf');
     Route::post('/import', [BookLibraryController::class, 'importExcel'])->name('import');
+
+    // Route login dan logout yang sudah ada tidak perlu dihapus
+    Route::post('/user/register', [BookLibraryController::class, 'userRegister'])
+        ->name('user.register');
 });
