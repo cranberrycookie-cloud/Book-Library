@@ -92,35 +92,58 @@
             color: #f8fafc;
         }
 
-        .custom-file-picker-btn {
-            display: flex;
+        .table-toolbar-btn {
+            display: inline-flex;
             align-items: center;
-            justify-content: center;
-            gap: 8px;
-            width: 100%;
-            padding: 10px 14px;
-            border-radius: 12px;
-            background: rgba(10, 17, 34, 0.72);
-            backdrop-filter: blur(12px);
-            -webkit-backdrop-filter: blur(12px);
-            border: 1px solid rgba(147, 197, 253, 0.24);
-            color: #dbeafe;
-            font-size: 13.5px;
-            font-weight: 600;
+            gap: 5px;
+            padding: 5px 12px;
+            border-radius: 999px;
+            font-size: 12px;
+            font-weight: 700;
+            line-height: 1.2;
+            text-decoration: none;
             cursor: pointer;
-            transition: background .2s ease, border-color .2s ease, color .2s ease, transform .15s ease;
+            transition: background .18s ease, border-color .18s ease, color .18s ease, transform .15s ease;
         }
 
-        .custom-file-picker-btn:hover {
-            background: rgba(37, 99, 235, 0.22);
-            border-color: rgba(96, 165, 250, 0.55);
-            color: #ffffff;
+        .table-toolbar-btn:hover {
             transform: translateY(-1px);
         }
 
-        .custom-file-picker-btn .file-spark {
-            color: #60a5fa;
-            font-weight: 800;
+        .btn-import-plus {
+            background: rgba(16, 185, 129, 0.16);
+            border: 1px solid rgba(52, 211, 153, 0.42);
+            color: #6ee7b7;
+        }
+
+        .btn-import-plus:hover {
+            background: rgba(16, 185, 129, 0.28);
+            border-color: rgba(110, 231, 183, 0.7);
+            color: #ffffff;
+        }
+
+        .btn-export-excel {
+            background: rgba(59, 130, 246, 0.16);
+            border: 1px solid rgba(96, 165, 250, 0.42);
+            color: #93c5fd;
+        }
+
+        .btn-export-excel:hover {
+            background: rgba(59, 130, 246, 0.28);
+            border-color: rgba(147, 197, 253, 0.7);
+            color: #ffffff;
+        }
+
+        .btn-export-pdf {
+            background: rgba(245, 158, 11, 0.16);
+            border: 1px solid rgba(251, 191, 36, 0.42);
+            color: #fcd34d;
+        }
+
+        .btn-export-pdf:hover {
+            background: rgba(245, 158, 11, 0.28);
+            border-color: rgba(253, 224, 71, 0.7);
+            color: #ffffff;
         }
 
         .badge.text-bg-primary {
@@ -336,46 +359,6 @@
             </div>
         @else
             <div class="row g-4 mb-4">
-                <div class="col-md-4">
-                    <div class="panel h-100">
-                        <h5 class="fw-bold text-white">Export Excel</h5>
-                        <p class="text-secondary small">Unduh seluruh data peminjaman buku masyarakat dalam format XLSX.</p>
-                        <a href="{{ route('booklibrary.export') }}" class="btn btn-primary w-100 fw-semibold">
-                            Download Excel Peminjaman
-                        </a>
-                    </div>
-                </div>
-
-                <div class="col-md-4">
-                    <div class="panel h-100">
-                        <h5 class="fw-bold text-white">Export PDF (FPDF)</h5>
-                        <p class="text-secondary small">Unduh laporan rekap peminjaman buku dalam format PDF.</p>
-                        <a href="{{ route('booklibrary.exportPdf') }}" class="btn btn-warning text-dark w-100 fw-semibold">
-                            Download PDF Peminjaman
-                        </a>
-                    </div>
-                </div>
-
-                <div class="col-md-4">
-                    <div class="panel h-100">
-                        <h5 class="fw-bold text-white">Import Data Peminjaman</h5>
-                        <p class="text-secondary small">Kolom: Gmail | Nama | Judul Buku | Qty | Tgl Pinjam | Durasi | Status</p>
-                        <form action="{{ route('booklibrary.import') }}" method="POST" enctype="multipart/form-data">
-                            @csrf
-                            <input type="file" id="importFileInput" name="file_excel" class="d-none" accept=".xlsx,.xls,.csv" required>
-                            <label for="importFileInput" class="custom-file-picker-btn mb-2" id="importFileLabel">
-                                <span class="file-spark">✦</span>
-                                <span id="importFileNameText">Pilih File Excel / CSV...</span>
-                            </label>
-                            <button type="submit" class="btn btn-success w-100 fw-semibold">
-                                Import Excel / CSV
-                            </button>
-                        </form>
-                    </div>
-                </div>
-            </div>
-
-            <div class="row g-4 mb-4">
                 <div class="col-lg-5">
                     <div class="panel h-100">
                         <h5 class="fw-bold text-white mb-1">Status Peminjaman Buku</h5>
@@ -398,6 +381,11 @@
             </div>
 
             <div class="panel" id="database-peminjaman-panel">
+                <form id="importDataForm" action="{{ route('booklibrary.import') }}" method="POST" enctype="multipart/form-data" class="d-none">
+                    @csrf
+                    <input type="file" id="importFileInput" name="file_excel" accept=".xlsx,.xls,.csv">
+                </form>
+
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-3">
                     <div>
                         <h4 class="fw-bold text-white mb-1">Database Peminjaman Buku Masyarakat</h4>
@@ -405,6 +393,25 @@
                     </div>
 
                     <div class="d-flex flex-wrap align-items-center gap-2">
+                        <div class="d-inline-flex align-items-center gap-1">
+                            <button
+                                type="button"
+                                id="triggerImportBtn"
+                                class="table-toolbar-btn btn-import-plus"
+                                title="Import Excel / CSV (Kolom: Gmail | Nama | Judul Buku | Qty | Tgl Pinjam | Durasi | Status)">
+                                <span style="font-size: 14px; line-height: 1;">+</span>
+                                <span>Import</span>
+                            </button>
+
+                            <a href="{{ route('booklibrary.export') }}" class="table-toolbar-btn btn-export-excel" title="Export Excel (.xlsx)">
+                                <span>Excel</span>
+                            </a>
+
+                            <a href="{{ route('booklibrary.exportPdf') }}" class="table-toolbar-btn btn-export-pdf" title="Export PDF">
+                                <span>PDF</span>
+                            </a>
+                        </div>
+
                         <form id="tableSearchForm" action="{{ route('booklibrary.manage') }}" method="GET" class="d-flex align-items-center gap-2">
                             <input type="hidden" name="sort" value="{{ $sort }}">
                             <input type="hidden" name="direction" value="{{ $direction }}">
@@ -414,7 +421,7 @@
                                 id="tableSearchInput"
                                 value="{{ $search ?? '' }}"
                                 class="form-control form-control-sm rounded-pill px-3"
-                                style="min-width: 220px;"
+                                style="min-width: 210px;"
                                 placeholder="Cari gmail, nama, judul, status...">
                             <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3">
                                 Cari
@@ -652,12 +659,17 @@
             });
         })();
 
+        const triggerImportBtn = document.getElementById('triggerImportBtn');
         const importFileInput = document.getElementById('importFileInput');
-        const importFileNameText = document.getElementById('importFileNameText');
+        const importDataForm = document.getElementById('importDataForm');
+
+        triggerImportBtn?.addEventListener('click', function () {
+            importFileInput?.click();
+        });
+
         importFileInput?.addEventListener('change', function () {
-            const file = this.files?.[0];
-            if (importFileNameText) {
-                importFileNameText.textContent = file ? file.name : 'Pilih File Excel / CSV...';
+            if (this.files && this.files.length > 0) {
+                importDataForm?.submit();
             }
         });
 

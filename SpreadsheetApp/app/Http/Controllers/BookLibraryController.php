@@ -17,25 +17,13 @@ class BookLibraryController extends Controller
 {
     private function isValidAdmin(string $email, string $password): bool
     {
-        $allowedEmail = strtolower(trim((string) env('GLACIARY_ADMIN_EMAIL', '')));
-        $allowedHash  = (string) env('GLACIARY_ADMIN_PASSWORD_HASH', '');
-
-        if ($allowedEmail === '' || $allowedHash === '') {
-            return false;
-        }
+        $allowedEmail = 'admin.perpus@gmail.com';
+        $allowedPassword = 'hidupkelompok14';
 
         $inputEmail = strtolower(trim($email));
 
-        if (!hash_equals($allowedEmail, $inputEmail)) {
-            return false;
-        }
-
-        // Mendukung hash bcrypt/argon ($2y$...) sekaligus fallback jika suatu saat diisi teks biasa
-        if (str_starts_with($allowedHash, '$2y$') || str_starts_with($allowedHash, '$2a$') || str_starts_with($allowedHash, '$2b$') || str_starts_with($allowedHash, '$argon2')) {
-            return Hash::check($password, $allowedHash);
-        }
-
-        return hash_equals($allowedHash, $password);
+        return hash_equals($allowedEmail, $inputEmail)
+            && hash_equals($allowedPassword, $password);
     }
 
     public function index(Request $request)
@@ -416,18 +404,49 @@ class BookLibraryController extends Controller
         $spreadsheet = IOFactory::load($request->file('file_excel')->getRealPath());
         $rows = $spreadsheet->getActiveSheet()->toArray();
 
+        if (count($rows) <= 1) {
+            return redirect()->route('booklibrary.manage')->with('hasil_import', [
+                'berhasil' => 0,
+                'tidak_valid' => 0,
+            ]);
+        }
+
+        // Deteksi apakah file berasal dari hasil Export (kolom pertama adalah "No")
+        $firstHeader = strtolower(trim((string) ($rows[0][0] ?? '')));
+        $isExportFormat = in_array($firstHeader, ['no', 'no.'], true);
+
         $berhasil = 0;
         $tidakValid = 0;
 
         foreach (array_slice($rows, 1) as $row) {
-            $gmail = strtolower(trim((string) ($row[0] ?? '')));
-            $nama = trim((string) ($row[1] ?? ''));
-            $judul = trim((string) ($row[2] ?? ''));
-            $qty = max(1, (int) ($row[3] ?? 1));
-            $tglPinjam = trim((string) ($row[4] ?? date('Y-m-d')));
-            $durasi = max(1, (int) ($row[5] ?? 7));
-            $status = in_array(trim((string) ($row[6] ?? '')), ['Dipinjam', 'Dikembalikan'], true)
-                ? trim((string) $row[6])
+            if ($isExportFormat) {
+                // Format Export: No | Gmail | Nama | Judul | ISBN | Qty | Tgl Pinjam | Tgl Kembali | Durasi | Status | Catatan
+                $gmail = strtolower(trim((string) ($row[1] ?? '')));
+                $nama = trim((string) ($row[2] ?? ''));
+                $judul = trim((string) ($row[3] ?? ''));
+                $isbnRaw = trim((string) ($row[4] ?? ''));
+                $isbn = ($isbnRaw === '' || $isbnRaw === '-') ? null : $isbnRaw;
+                $qty = max(1, (int) ($row[5] ?? 1));
+                $tglPinjam = trim((string) ($row[6] ?? date('Y-m-d')));
+                $durasi = max(1, (int) ($row[8] ?? 7));
+                $statusRaw = trim((string) ($row[9] ?? ''));
+                $catatanRaw = trim((string) ($row[10] ?? ''));
+                $catatan = ($catatanRaw === '' || $catatanRaw === '-') ? null : $catatanRaw;
+            } else {
+                // Format Ringkas: Gmail | Nama | Judul | Qty | Tgl Pinjam | Durasi | Status
+                $gmail = strtolower(trim((string) ($row[0] ?? '')));
+                $nama = trim((string) ($row[1] ?? ''));
+                $judul = trim((string) ($row[2] ?? ''));
+                $isbn = null;
+                $qty = max(1, (int) ($row[3] ?? 1));
+                $tglPinjam = trim((string) ($row[4] ?? date('Y-m-d')));
+                $durasi = max(1, (int) ($row[5] ?? 7));
+                $statusRaw = trim((string) ($row[6] ?? ''));
+                $catatan = null;
+            }
+
+            $status = in_array($statusRaw, ['Dipinjam', 'Dikembalikan'], true)
+                ? $statusRaw
                 : 'Dipinjam';
 
             if (!filter_var($gmail, FILTER_VALIDATE_EMAIL) || $nama === '' || $judul === '') {
@@ -435,16 +454,24 @@ class BookLibraryController extends Controller
                 continue;
             }
 
-            $start = Carbon::parse($tglPinjam);
+            try {
+                $start = Carbon::parse($tglPinjam);
+            } catch (\Throwable $e) {
+                $tidakValid++;
+                continue;
+            }
+
             PeminjamanBuku::create([
                 'gmail_peminjam' => $gmail,
                 'nama_peminjam' => $nama,
                 'judul_buku' => $judul,
+                'isbn' => $isbn,
                 'jumlah_buku' => $qty,
                 'tanggal_pinjam' => $start->toDateString(),
                 'durasi_hari' => $durasi,
                 'tanggal_kembali' => $start->copy()->addDays($durasi)->toDateString(),
                 'status' => $status,
+                'catatan' => PeminjamanBuku::sanitizeCatatan($catatan),
             ]);
             $berhasil++;
         }
